@@ -250,19 +250,22 @@ export const siteConfig = {
   seo: {
     pages: {
       "/": {
-        titre: "Boucherie, charcuterie, traiteur à Roanne | Maison Cherblanc",
+        // Google sert l'accueil sur « traiteur roanne » (715 impressions sur 2 000, nov. 2026) :
+        // le traiteur passe en tête du title, avec l'argument des prix publics.
+        titre: "Traiteur et boucherie à Roanne, prix en ligne | Cherblanc",
+        // Repli si la carte n'est pas en base. Version avec prix : `seo.descriptionsAvecPrix`.
         description:
-          "Maison Cherblanc, 55 rue Mulsant à Roanne : boucherie, charcuterie et traiteur. Viandes, volailles, plateaux, buffets et mariages. Devis gratuit.",
+          "Traiteur à Roanne : plateaux, cocktails, buffets et mariages, carte et prix en ligne, devis gratuit. Et la boucherie-charcuterie du 55 rue Mulsant.",
         ariane: "Accueil",
       },
       "/boucherie-roanne": {
-        titre: "Boucherie à Roanne, rue Mulsant | Maison Cherblanc",
+        titre: "Boucherie-charcuterie à Roanne, 55 rue Mulsant | Cherblanc",
         description:
-          "Boucherie-charcuterie à Roanne, 55 rue Mulsant : bœuf, veau, porc, volailles et charcuterie. Ouvert du mardi au dimanche matin. Conseils au comptoir.",
+          "Boucherie-charcuterie à Roanne, 55 rue Mulsant, près de Riorges et Mably : bœuf, veau, porc, volailles, charcuterie. Ouvert du mardi au dimanche matin.",
         ariane: "Boucherie à Roanne",
       },
       "/traiteur-roanne": {
-        titre: "Traiteur à Roanne : buffets, cocktails, mariages | Cherblanc",
+        titre: "Traiteur à Roanne : carte, prix et devis gratuit | Cherblanc",
         description:
           "Traiteur à Roanne : plateaux, plats cuisinés, cocktails dînatoires, buffets et mariages. Carte et prix en ligne, service à table en option, devis gratuit.",
         ariane: "Traiteur à Roanne",
@@ -346,6 +349,17 @@ export const siteConfig = {
      * /menus-de-fetes en saison (COPY.md section 9 : « suit le titre du menu en
      * base »). Exemple 2026 ; `seoMenusDeFetes(menu)` (lib/seo.ts) le dérive du menu.
      */
+    /**
+     * Descriptions avec les prix de la carte traiteur en base (`{charcuterie}` :
+     * plateau de charcuterie, `{formule}` : formule du chef), pour que le snippet
+     * suive la carte de l'année. Prix absent : `description` de `pages`.
+     */
+    descriptionsAvecPrix: {
+      "/":
+        "Traiteur à Roanne, plateau de charcuterie {charcuterie} par pers., formule du chef {formule}, cocktails, buffets et mariages. Et la boucherie du 55 rue Mulsant.",
+      "/traiteur-roanne":
+        "Traiteur à Roanne : plateau de charcuterie {charcuterie} par pers., formule du chef {formule}, cocktails, buffets, mariages. Service à table en option, devis gratuit.",
+    },
     fetesEnSaison: {
       titre: "Traiteur Noël à Roanne, menus de fêtes 2026 | Cherblanc",
       description:

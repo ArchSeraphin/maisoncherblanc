@@ -13,7 +13,7 @@ import { chargerEmplacements } from "@/lib/emplacements";
 import { groupesComposition } from "@/lib/composition";
 import { carteTraiteur, menusDeSaisonEnCours } from "@/lib/menus";
 import { coordonnees } from "@/lib/reglages";
-import { construireMetadata, elementsFilAriane, faqJsonLd, faqTraiteur, filArianeJsonLd, serviceJsonLd } from "@/lib/seo";
+import { construireMetadata, descriptionAvecPrix, elementsFilAriane, faqJsonLd, faqTraiteur, filArianeJsonLd, serviceJsonLd } from "@/lib/seo";
 import styles from "./traiteur.module.css";
 
 const CHEMIN = "/traiteur-roanne";
@@ -22,7 +22,12 @@ const ARIANE = elementsFilAriane(CHEMIN);
 export async function generateMetadata() {
   // Vraie photo d'en-tête si elle existe, sinon la carte de partage du traiteur (/partage/traiteur).
   const photo = photoPartage(chargerEmplacements(["traiteur-hero"] as const)["traiteur-hero"]);
-  return construireMetadata({ chemin: CHEMIN, image: photo ?? { url: "/partage/traiteur", width: 1200, height: 630, alt: "Traiteur à Roanne, Maison Cherblanc", type: "image/jpeg" } });
+  const carte = carteTraiteur();
+  const description = descriptionAvecPrix(CHEMIN, {
+    charcuterie: trouverPlat(carte, "Plateau de charcuterie")?.prix,
+    formule: trouverPlat(carte, "La formule du chef")?.prix,
+  });
+  return construireMetadata({ chemin: CHEMIN, description, image: photo ?? { url: "/partage/traiteur", width: 1200, height: 630, alt: "Traiteur à Roanne, Maison Cherblanc", type: "image/jpeg" } });
 }
 
 
