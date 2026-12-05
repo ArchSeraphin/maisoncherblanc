@@ -31,7 +31,7 @@ import { formaterHeure } from "./horaires";
 import { texteBrut } from "./markdown";
 import { choisirVariante, urlMedia, type ImageMedia } from "./media-url";
 import type { Menu, MenuComplet } from "./menus";
-import { montantSchema } from "./prix";
+import { estPrixNumerique, montantSchema } from "./prix";
 
 export type JsonLdDonnees = Record<string, unknown>;
 
@@ -113,6 +113,20 @@ function resoudreImage(image: EntreeMetadata["image"]): ImagePartage {
   if (typeof image === "string") return { url: urlAbsolue(image) };
   if ("variantes" in image) return imagePartageDepuisMedia(image);
   return { ...image, url: urlAbsolue(image.url) };
+}
+
+/**
+ * Description d'une page tirée de `seo.descriptionsAvecPrix`, garnie des prix
+ * de la carte traiteur en base (« 6 € », « 14 € »). `undefined` si la page n'a
+ * pas de gabarit ou si un prix manque : `construireMetadata` reprend alors la
+ * description fixe de `seo.pages`.
+ */
+export function descriptionAvecPrix(chemin: string, prix: { charcuterie?: string | null; formule?: string | null }): string | undefined {
+  const gabarits: Record<string, string> = siteConfig.seo.descriptionsAvecPrix;
+  const gabarit = gabarits[chemin];
+  if (!gabarit || !prix.charcuterie || !prix.formule) return undefined;
+  if (!estPrixNumerique(prix.charcuterie) || !estPrixNumerique(prix.formule)) return undefined;
+  return gabarit.replace("{charcuterie}", prix.charcuterie).replace("{formule}", prix.formule);
 }
 
 /** Metadata Next.js d'une page publique. */

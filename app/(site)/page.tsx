@@ -18,12 +18,18 @@ import { formaterHeure } from "@/lib/horaires";
 import { carteTraiteur, menusDeSaisonEnCours } from "@/lib/menus";
 import { listerRealisationsPubliques, type RealisationPublique } from "@/lib/realisations";
 import { coordonnees, lireHoraires } from "@/lib/reglages";
-import { commerceJsonLd, construireMetadata, siteWebJsonLd } from "@/lib/seo";
+import { commerceJsonLd, construireMetadata, descriptionAvecPrix, siteWebJsonLd } from "@/lib/seo";
 import styles from "./accueil.module.css";
 
 export async function generateMetadata() {
   // Carte de partage générée (/opengraph-image), meilleure pour l'accueil (docs/FONDATION.md section 14).
-  return construireMetadata({ chemin: "/" });
+  // Description avec les prix de la carte en base (repli : description fixe).
+  const carte = carteTraiteur();
+  const description = descriptionAvecPrix("/", {
+    charcuterie: trouverPlat(carte, "Plateau de charcuterie")?.prix,
+    formule: trouverPlat(carte, "La formule du chef")?.prix,
+  });
+  return construireMetadata({ chemin: "/", description });
 }
 
 /**
@@ -199,7 +205,16 @@ export default async function Accueil() {
         <div className="contenu-etroit centre">
           <FiletLosange className="apparait" />
           <p className={`apparait ${styles.introTexte}`}>
-            Maison Cherblanc est une boucherie, charcuterie et traiteur installée au 55 rue Mulsant, à Roanne. Au comptoir, vous trouvez viandes,
+            {/* Liens à ancre explicite vers les pages piliers : Google sert encore l'accueil sur « boucherie roanne » et « traiteur roanne ». */}
+            Maison Cherblanc est à la fois une{" "}
+            <Link href="/boucherie-roanne" className="lien-souligne">
+              boucherie-charcuterie
+            </Link>{" "}
+            et un{" "}
+            <Link href="/traiteur-roanne" className="lien-souligne">
+              traiteur à Roanne
+            </Link>
+            , installés au 55 rue Mulsant. Au comptoir, vous trouvez viandes,
             volailles et charcuterie pour la semaine. En coulisses, la même équipe prépare plateaux, plats cuisinés, buffets et cocktails pour vos
             réceptions dans le Roannais. Deux métiers, une seule adresse, et une règle commune : bien choisir, bien préparer, bien servir.
           </p>

@@ -2086,14 +2086,16 @@ Le présent site et ses mentions légales sont soumis au droit français.
 
 ## 18. Récapitulatif SEO : title et meta
 
+> **Révision du 5 décembre 2026 (Search Console, 28 oct.–3 déc.)** : Google sert **l’accueil** sur « traiteur roanne » (715 impressions, position 3,8, CTR 3,3 %) et sur « boucherie roanne » (91 impressions, position 5,3), pas les pages piliers, trop récentes. Le title de l’accueil passe donc le traiteur en tête avec l’argument des prix publics (requête « traiteur roanne tarif » : 38 impressions), et les descriptions de `/` et `/traiteur-roanne` citent les prix de la carte en base (`seo.descriptionsAvecPrix`, repli sur la description fixe si un prix manque). L’introduction de l’accueil renvoie vers les deux piliers avec les ancres « boucherie-charcuterie » et « traiteur à Roanne ». Exception assumée à la règle anti-cannibalisation de la section 1.1, à revoir quand les piliers auront pris le relais sur leurs requêtes.
+
 | Page | Balise | Texte (longueur) |
 |---|---|---|
-| Accueil `/` | title | Boucherie, charcuterie, traiteur à Roanne \| Maison Cherblanc (60 car.) |
-| Accueil `/` | meta | Maison Cherblanc, 55 rue Mulsant à Roanne : boucherie, charcuterie et traiteur. Viandes, volailles, plateaux, buffets et mariages. Devis gratuit. (145 car.) |
-| La boucherie `/boucherie-roanne` | title | Boucherie à Roanne, rue Mulsant \| Maison Cherblanc (50 car.) |
-| La boucherie `/boucherie-roanne` | meta | Boucherie-charcuterie à Roanne, 55 rue Mulsant : bœuf, veau, porc, volailles et charcuterie. Ouvert du mardi au dimanche matin. Conseils au comptoir. (149 car.) |
-| Le traiteur `/traiteur-roanne` | title | Traiteur à Roanne : buffets, cocktails, mariages \| Cherblanc (60 car.) |
-| Le traiteur `/traiteur-roanne` | meta | Traiteur à Roanne : plateaux, plats cuisinés, cocktails dînatoires, buffets et mariages. Carte et prix en ligne, service à table en option, devis gratuit. (154 car.) |
+| Accueil `/` | title | Traiteur et boucherie à Roanne, prix en ligne \| Cherblanc (57 car.) |
+| Accueil `/` | meta | Traiteur à Roanne, plateau de charcuterie 6 € par pers., formule du chef 14 €, cocktails, buffets et mariages. Et la boucherie du 55 rue Mulsant. (145 car., prix lus dans la carte en base) |
+| La boucherie `/boucherie-roanne` | title | Boucherie-charcuterie à Roanne, 55 rue Mulsant \| Cherblanc (58 car.) |
+| La boucherie `/boucherie-roanne` | meta | Boucherie-charcuterie à Roanne, 55 rue Mulsant, près de Riorges et Mably : bœuf, veau, porc, volailles, charcuterie. Ouvert du mardi au dimanche matin. (151 car.) |
+| Le traiteur `/traiteur-roanne` | title | Traiteur à Roanne : carte, prix et devis gratuit \| Cherblanc (60 car.) |
+| Le traiteur `/traiteur-roanne` | meta | Traiteur à Roanne : plateau de charcuterie 6 € par pers., formule du chef 14 €, cocktails, buffets, mariages. Service à table en option, devis gratuit. (151 car., prix lus dans la carte en base) |
 | Traiteur mariage `/traiteur-roanne/mariage` | title | Traiteur mariage à Roanne \| Maison Cherblanc (44 car.) |
 | Traiteur mariage `/traiteur-roanne/mariage` | meta | Traiteur mariage à Roanne et dans le Roannais : vin d’honneur, buffet ou repas servi, fromages, pièce montée et macarons. Service à table, devis gratuit. (153 car.) |
 | Cocktail dînatoire et buffets `/traiteur-roanne/cocktail-dinatoire` | title | Cocktail dînatoire à Roanne, buffets \| Maison Cherblanc (55 car.) |
