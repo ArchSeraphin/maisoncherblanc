@@ -7,6 +7,7 @@
  */
 
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -41,6 +42,7 @@ async function principal() {
   const { groupesComposition } = await import("../lib/composition");
   const { grouperHoraires } = await import("../lib/horaires");
   const J = await import("../lib/jeton-formulaire");
+  const C = await import("../lib/captcha");
   const F = await import("../lib/fiche-mariage");
   const { construireEmailMessage } = await import("../lib/mail");
   const sharp = (await import("sharp")).default;
@@ -189,6 +191,35 @@ async function principal() {
   const jeton = J.emettreJeton(J.USAGE_CONTACT, Date.now() - 5000);
   ok(J.verifierJeton(J.USAGE_CONTACT, jeton) === "ok" && J.verifierJeton(J.USAGE_CONTACT, J.emettreJeton(J.USAGE_CONTACT)) === "too-early", "jeton horodaté");
   ok(J.consommerJeton(J.USAGE_CONTACT, jeton, () => 1).spent && !J.consommerJeton(J.USAGE_CONTACT, jeton, () => 1).spent, "jeton à usage unique");
+
+  // Captcha invisible (preuve de calcul)
+  const nombreDe = (d: { sel: string; defi: string; max: number }) => {
+    for (let i = 0; i <= d.max; i++) if (crypto.createHash("sha256").update(`${d.sel}${i}`).digest("hex") === d.defi) return i;
+    throw new Error("défi sans solution");
+  };
+  const t0 = Date.now();
+  const defi = C.emettreDefi(t0);
+  const bon = nombreDe(defi);
+  const reponse = `${defi.sel}${bon}.${defi.signature}`;
+  const mur = t0 + 5000;
+  ok(defi.max === 60_000 && defi.sel.startsWith(`${t0}.`) && C.emettreDefi(t0).sel !== defi.sel, "captcha : défi daté et unique");
+  ok(reponse.length <= C.LONGUEUR_CAPTCHA && C.verifierCaptcha(reponse, mur) === "ok", "captcha : bonne réponse acceptée");
+  ok(C.verifierCaptcha("", mur) === "missing", "captcha : absent refusé");
+  ok(C.verifierCaptcha(`${defi.sel}${bon === 0 ? 1 : bon - 1}.${defi.signature}`, mur) === "invalid", "captcha : mauvais nombre refusé");
+  ok(C.verifierCaptcha(`${defi.sel}${bon}.${"A".repeat(43)}`, mur) === "invalid" && C.verifierCaptcha("n'importe quoi", mur) === "invalid", "captcha : signature fausse refusée");
+  ok(C.verifierCaptcha(`${defi.sel.replace(String(t0), String(t0 - 60_000))}${bon}.${defi.signature}`, mur) === "invalid", "captcha : date falsifiée refusée");
+  ok(C.verifierCaptcha(`${defi.sel}0${bon}.${defi.signature}`, mur) === "invalid", "captcha : autre écriture du nombre refusée");
+  const signatureBrute = crypto.createHmac("sha256", process.env.SESSION_SECRET!).update(`${defi.sel}:${defi.defi}`).digest("base64url");
+  ok(C.verifierCaptcha(`${defi.sel}${bon}.${signatureBrute}`, mur) === "invalid", "captcha : signé par une clé dérivée, jamais par le secret brut");
+  ok(C.verifierCaptcha(reponse, t0 + 2999) === "too-early" && C.verifierCaptcha(reponse, t0 + 3000) === "ok", "captcha : trop tôt refusé (3 s)");
+  ok(C.verifierCaptcha(reponse, t0 + 4 * 3_600_000) === "ok" && C.verifierCaptcha(reponse, t0 + 4 * 3_600_000 + 1) === "expired", "captcha : expiré après 4 h");
+  assert.throws(() => C.consommerCaptcha(reponse, () => { throw new Error("échec simulé"); }), /échec simulé/);
+  ok(C.consommerCaptcha(reponse, () => 7) === 7, "captcha : enregistrement raté = défi encore utilisable");
+  const jeton2 = J.emettreJeton(J.USAGE_CONTACT, Date.now() - 5000);
+  let appels = 0;
+  assert.throws(() => J.consommerJeton(J.USAGE_CONTACT, jeton2, () => C.consommerCaptcha(reponse, () => ++appels)), C.CaptchaDejaServi);
+  ok(appels === 0, "captcha : rejeu refusé, rien n'est enregistré");
+  ok(J.consommerJeton(J.USAGE_CONTACT, jeton2, () => 1).spent, "captcha rejoué : le jeton du formulaire n'est pas perdu");
 
   // Médias : pipeline, réalisation, emplacement, suppression
   const png = await sharp({ create: { width: 1200, height: 800, channels: 3, background: "#a3702a" } }).jpeg().toBuffer();

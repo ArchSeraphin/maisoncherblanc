@@ -7,19 +7,22 @@
  * Champs attendus : `type` (devis-traiteur | commande-boucherie | autre),
  * `prenom`, `nom`, `email`, `telephone`, `date_evenement` (AAAA-MM-JJ),
  * `nb_personnes`, `message`, `jeton` (champ caché : `emettreJeton(USAGE_CONTACT)`
- * rendu par la page) et le champ piège `site_web` (masqué, doit rester vide).
+ * rendu par la page), `captcha` (preuve de calcul jointe par le navigateur,
+ * components/site/captcha.ts) et le champ piège `site_web` (masqué, doit rester vide).
  *
  * Anti-spam sans service tiers : champ piège + jeton signé à usage unique
- * (lib/jeton-formulaire.ts, refusé s'il a moins de 3 s ou plus de 24 h) + refus
+ * (lib/jeton-formulaire.ts, refusé s'il a moins de 3 s ou plus de 24 h) + captcha
+ * invisible (lib/captcha.ts, consommé seulement si tout le reste est valide) + refus
  * des liens + limites de débit par adresse (5 / 15 min, 1 au-delà de 60 envois
  * au global, refus pour tous au-delà de 300).
- * Retour : `message` = "envoye" | "verifier" (jeton à renouveler, renvoyé dans
- * `valeurs.jeton`) | "limite" | "erreur", ou `erreurs` par champ + `valeurs`.
+ * Retour : `message` = "envoye" | "verifier" (jeton ou captcha refusé ; jeton à
+ * utiliser renvoyé dans `valeurs.jeton`) | "limite" | "erreur", ou `erreurs` par champ + `valeurs`.
  * Notification e-mail envoyée APRÈS la réponse (`after`).
  */
 
 import { after } from "next/server";
 import { adresseClient } from "@/lib/auth";
+import { CaptchaDejaServi, consommerCaptcha, LONGUEUR_CAPTCHA, verifierCaptcha } from "@/lib/captcha";
 import { champTexte, type EtatAction } from "@/lib/formulaire";
 import { consommerJeton, emettreJeton, USAGE_CONTACT, verifierJeton } from "@/lib/jeton-formulaire";
 import { enregistrerCoup, estLimite, groupeClient, statistiques } from "@/lib/limiteur";
@@ -58,6 +61,8 @@ export async function envoyerMessageAction(_prec: EtatAction, fd: FormData): Pro
     const neuf = verdict === "too-early" ? valeurs.jeton : emettreJeton(USAGE_CONTACT);
     return { ok: false, message: "verifier", valeurs: { ...valeurs, jeton: neuf } };
   }
+  const captcha = champTexte(fd, "captcha", LONGUEUR_CAPTCHA);
+  if (verifierCaptcha(captcha) !== "ok") return { ok: false, message: "verifier", valeurs };
 
   const ip = await adresseClient();
   const cleIp = ip ? `contact:ip:${groupeClient(ip)}` : null;
@@ -73,7 +78,7 @@ export async function envoyerMessageAction(_prec: EtatAction, fd: FormData): Pro
   if (!v.ok || Object.keys(erreurs).length) return { ok: false, erreurs, valeurs };
 
   try {
-    const r = consommerJeton(USAGE_CONTACT, valeurs.jeton, () => creerMessage(v.donnees));
+    const r = consommerJeton(USAGE_CONTACT, valeurs.jeton, () => consommerCaptcha(captcha, () => creerMessage(v.donnees)));
     if (r.spent) {
       if (cleIp) enregistrerCoup(cleIp, FENETRE);
       enregistrerCoup(CLE_GLOBALE, FENETRE);
@@ -82,6 +87,7 @@ export async function envoyerMessageAction(_prec: EtatAction, fd: FormData): Pro
     }
     return { ok: true, message: "envoye" };
   } catch (err) {
+    if (err instanceof CaptchaDejaServi) return { ok: false, message: "verifier", valeurs };
     console.error("[contact] enregistrement impossible :", err);
     return { ok: false, message: "erreur", valeurs };
   }

@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { envoyerMessageAction } from "@/lib/actions/contact";
 import { etatInitial, type EtatAction } from "@/lib/formulaire";
+import { creerCaptcha } from "./captcha";
 import styles from "./formulaire-contact.module.css";
 
 type TypeDemande = "devis-traiteur" | "commande-boucherie" | "autre";
@@ -84,7 +85,8 @@ function verifierSaisie(fd: FormData, type: TypeDemande): Record<string, string>
 /**
  * Formulaire de contact public : devis traiteur, commande boucherie, autre.
  * Branché sur la Server Action `envoyerMessageAction` (anti-robot : jeton
- * signé `jeton` rendu par la page + champ piège `site_web`). Les saisies sont
+ * signé `jeton` rendu par la page + captcha invisible résolu dès le premier
+ * contact avec le formulaire + champ piège `site_web`). Les saisies sont
  * conservées en cas d'erreur ; le focus va à la première erreur, ou au message
  * de confirmation après l'envoi.
  */
@@ -101,7 +103,8 @@ export function FormulaireContact({
   mobile: { affichage: string; href: string };
   conservationMois: number;
 }) {
-  const [etat, envoyer, enCours] = useActionState<EtatAction, FormData>(envoyerMessageAction, etatInitial);
+  const [captcha] = useState(creerCaptcha);
+  const [etat, envoyer, enCours] = useActionState<EtatAction, FormData>((prec, fd) => captcha.envoyer(envoyerMessageAction, prec, fd), etatInitial);
   const [type, setType] = useState<TypeDemande>(typeInitial);
   const [dateEvenement, setDateEvenement] = useState("");
   /** Erreurs trouvées avant envoi (envoi bloqué dans le navigateur). */
@@ -167,7 +170,10 @@ export function FormulaireContact({
     ) : etat.message === "limite" ? (
       <>Vous avez envoyé plusieurs messages en peu de temps. Patientez quelques minutes avant de réessayer.</>
     ) : etat.message === "verifier" ? (
-      <>Votre envoi n’a pas pu être vérifié. Relisez le formulaire, puis cliquez de nouveau sur « Envoyer ma demande ».</>
+      <>
+        <strong>Le message n’est pas encore parti.</strong> La vérification anti-robot n’a pas abouti. Votre saisie est conservée : cliquez de nouveau sur « Envoyer ma
+        demande ». Si cela se répète, appelez la boutique au <a href={telephone.href}>{telephone.affichage}</a>.
+      </>
     ) : Object.keys(erreurs).length ? (
       <>Certains champs sont à corriger : ils sont signalés ci-dessous.</>
     ) : null;
@@ -194,6 +200,8 @@ export function FormulaireContact({
       action={envoyer}
       noValidate
       className={styles.formulaire}
+      onFocus={captcha.preparer}
+      onPointerDown={captcha.preparer}
       onChange={(e) => {
         // Un champ modifié perd son erreur affichée (elle sera revérifiée à l'envoi).
         const nom = (e.target as unknown as HTMLInputElement).name;
@@ -315,12 +323,18 @@ export function FormulaireContact({
         {erreur("message")}
       </div>
 
-      {/* Anti-robot : jeton signé (rendu par le serveur) et champ piège invisible. */}
+      {/* Anti-robot : jeton signé (rendu par le serveur) et champ piège invisible ; le captcha est joint à l'envoi. */}
       <input type="hidden" name="jeton" value={v.jeton || jeton} />
       <div className={styles.piege} aria-hidden="true">
         <label htmlFor="contact-site_web">Ne pas remplir ce champ</label>
         <input id="contact-site_web" name="site_web" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
       </div>
+
+      <noscript>
+        <p className={styles.alerte}>
+          L’envoi de ce formulaire demande JavaScript. Sans lui, appelez la boutique au <a href={telephone.href}>{telephone.affichage}</a>.
+        </p>
+      </noscript>
 
       <div className={styles.envoi}>
         <button type="submit" className="bouton" disabled={enCours} aria-disabled={enCours}>

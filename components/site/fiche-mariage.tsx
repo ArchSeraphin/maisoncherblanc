@@ -26,6 +26,7 @@ import {
   type Fiche,
 } from "@/lib/fiche-mariage";
 import { etatInitial, type EtatAction } from "@/lib/formulaire";
+import { creerCaptcha } from "./captcha";
 import styles from "./fiche-mariage.module.css";
 
 /** Brouillon conservé dans ce navigateur (rien ne part tant que la fiche n'est pas envoyée). */
@@ -70,7 +71,8 @@ export function FicheMariage({
   mobile: { affichage: string; href: string };
   conservationMois: number;
 }) {
-  const [etat, envoyer, enCours] = useActionState<EtatAction, FormData>(envoyerFicheMariageAction, etatInitial);
+  const [captcha] = useState(creerCaptcha);
+  const [etat, envoyer, enCours] = useActionState<EtatAction, FormData>((prec, fd) => captcha.envoyer(envoyerFicheMariageAction, prec, fd), etatInitial);
   const [fiche, setFiche] = useState<Fiche>(ficheVide);
   const [etape, setEtape] = useState(0);
   /** Étape la plus avancée atteinte : on peut y revenir directement depuis le sommaire. */
@@ -476,7 +478,10 @@ export function FicheMariage({
     ) : etat.message === "limite" ? (
       <>Plusieurs fiches ont été envoyées en peu de temps. Patientez quelques minutes avant de réessayer : votre saisie est conservée.</>
     ) : etat.message === "verifier" ? (
-      <>Votre envoi n’a pas pu être vérifié. Cliquez de nouveau sur « Envoyer ma fiche ».</>
+      <>
+        <strong>La fiche n’est pas encore partie.</strong> La vérification anti-robot n’a pas abouti. Votre saisie est conservée : cliquez de nouveau sur « Envoyer ma
+        fiche ». Si cela se répète, appelez-nous au <a href={mobile.href}>{mobile.affichage}</a>.
+      </>
     ) : Object.keys(erreurs).length && etape === DERNIERE ? (
       <>Certaines informations sont à compléter.</>
     ) : null;
@@ -537,6 +542,8 @@ export function FicheMariage({
           action={envoyer}
           noValidate
           className={styles.formulaire}
+          onFocus={captcha.preparer}
+          onPointerDown={captcha.preparer}
           onSubmit={(e) => {
             if (etape < DERNIERE) {
               e.preventDefault();
@@ -582,7 +589,7 @@ export function FicheMariage({
             {contenuEtape()}
           </div>
 
-          {/* Envoi : la fiche entière en JSON, jeton signé et champ piège invisible. */}
+          {/* Envoi : la fiche entière en JSON, jeton signé et champ piège invisible ; le captcha est joint à l'envoi. */}
           <input type="hidden" name="fiche" value={JSON.stringify(fiche)} />
           <input type="hidden" name="jeton" value={jetonCourant} />
           <div className={styles.piege} aria-hidden="true">

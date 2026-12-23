@@ -85,6 +85,7 @@ lib/messages.ts / lib/mail.ts        formulaire de contact / notification Brevo
 lib/audience.ts / lib/compter-vue.ts compteur de vues sans cookie / appel depuis les pages
 lib/admins.ts, auth.ts, mots-de-passe.ts, freins-connexion.ts, limiteur.ts, chemin-admin.ts
 lib/jeton-formulaire.ts              anti-robot du formulaire public (jeton signé à usage unique)
+lib/captcha.ts                       captcha invisible des formulaires publics (preuve de calcul ; navigateur : components/site/captcha.ts)
 lib/formulaire.ts                    PUR : lecture bornée de FormData, type EtatAction
 lib/dates.ts, slug.ts, ordre.ts      PURS
 lib/seo.ts                           construireMetadata + builders JSON-LD
@@ -276,6 +277,9 @@ L'alt est porté par le média : `modifierAltMedia`.
 - `champTexte`, `champMultiligne`, `champId`, `champEntier`, `champEntierOuNull`, `champBooleen`, `champChoix`, `champJson`, `champListeIds` ·
   type **`EtatAction {ok, message?, erreurs?, valeurs?, id?}`** · `etatInitial`.
 - `emettreJeton(USAGE_CONTACT)` (à rendre dans un champ caché `jeton` du formulaire de contact) · `verifierJeton` · `consommerJeton`.
+- Captcha invisible (`lib/captcha.ts`, serveur) : `emettreDefi()` servi par `GET /api/captcha` (no-store) · `verifierCaptcha(reponse)` ·
+  `consommerCaptcha(reponse, fn)` (à appeler en dernier, dans `consommerJeton`). Tout nouveau formulaire public qui déclenche un e-mail
+  doit l'utiliser : `const [captcha] = useState(creerCaptcha)` puis `captcha.envoyer(action, prec, fd)` (components/site/captcha.ts).
 - SEO : section 9.
 
 ## 7. Server Actions (`lib/actions/*.ts`, toutes `"use server"`)
@@ -295,7 +299,7 @@ ré-afficher la page du BO. ID lié côté serveur : `action.bind(null, id)`. Fo
 | `avis.ts` | `creerAvisAction` · `modifierAvisAction(id, …)` (`auteur`, `texte`, `note`, `source`, `date`, `visible`) · `basculerAvisVisibleAction` · `supprimerAvisAction` · `deplacerAvisAction` · `ordonnerAvisAction` |
 | `messages.ts` | `marquerLuAction(id, lu)` · `supprimerMessageAction(id)` · `supprimerMessagesParEmailAction(_prec, fd)` (`email`) |
 | `admins.ts` | `creerAdminAction(_prec, fd)` (`email`, `name`, `mot_de_passe`) · `modifierSonProfilAction` · `changerSonMotDePasseAction` (`actuel`, `nouveau`, `confirmation`) · `reinitialiserMotDePasseAction(adminId, _prec, fd)` · `supprimerAdminAction(adminId)` |
-| `contact.ts` (PUBLIQUE) | `envoyerMessageAction(_prec, fd)` : champs `type`, `prenom`, `nom`, `email`, `telephone`, `date_evenement`, `nb_personnes`, `message`, `jeton` (caché, `emettreJeton(USAGE_CONTACT)`), piège `site_web` (masqué, vide). Retour `message` = `envoye` \| `verifier` (nouveau jeton dans `valeurs.jeton`) \| `limite` \| `erreur`, ou `erreurs` par champ + `valeurs`. |
+| `contact.ts` (PUBLIQUE) | `envoyerMessageAction(_prec, fd)` : champs `type`, `prenom`, `nom`, `email`, `telephone`, `date_evenement`, `nb_personnes`, `message`, `jeton` (caché, `emettreJeton(USAGE_CONTACT)`), `captcha` (joint par components/site/captcha.ts), piège `site_web` (masqué, vide). Retour `message` = `envoye` \| `verifier` (jeton ou captcha refusé, jeton à utiliser dans `valeurs.jeton`) \| `limite` \| `erreur`, ou `erreurs` par champ + `valeurs`. |
 
 ### Envoi de fichiers (Route Handler)
 `POST ${lien("/api/upload")}` (multipart, en-tête `Origin` requis) : `file` (1 à 30), `usage` = `media` | `realisation`
